@@ -1,0 +1,47 @@
+version: '3.8'
+
+services:
+  mariadb:
+    image: mariadb:11.8
+    environment:
+      MYSQL_ROOT_PASSWORD: admin
+      MYSQL_DATABASE: erpnext
+      MYSQL_USER: frappe
+      MYSQL_PASSWORD: frappe
+    volumes:
+      - mariadb_data:/var/lib/mysql
+    ports:
+      - "3306:3306"
+    restart: unless-stopped
+
+  redis-cache:
+    image: redis:8.6-alpine
+    ports:
+      - "6379:6379"
+    restart: unless-stopped
+
+  redis-queue:
+    image: redis:8.6-alpine
+    ports:
+      - "6380:6379"
+    restart: unless-stopped
+
+  erpnext:
+    image: mustafaattalla/erpnext-v16-healthcare-hr:latest
+    ports:
+      - "8000:8000"
+    environment:
+      DB_HOST: mariadb
+      REDIS_CACHE: redis-cache:6379
+      REDIS_QUEUE: redis-queue:6379
+    depends_on:
+      - mariadb
+      - redis-cache
+      - redis-queue
+    volumes:
+      - erpnext_data:/home/frappe/frappe-bench/sites
+    restart: unless-stopped
+
+volumes:
+  mariadb_data:
+  erpnext_data:
